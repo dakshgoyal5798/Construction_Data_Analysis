@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plot 507Gj — Construction Cost Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#152430;
+    --navy-2:#1E3546;
+    --panel:#22394A;
+    --line:#4C86A0;
+    --line-dim:#33566A;
+    --paper:#E9E5D8;
+    --paper-2:#F4F1E7;
+    --ink:#232019;
+    --ink-dim:#5B564A;
+    --teal:#4C8577;
+    --teal-dim:#3A6459;
+    --rust:#A8562E;
+    --amber:#C98A2E;
+    --grid-w: 1px;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;}
+  ::selection{background:var(--teal);color:#fff;}
+
+  /* ---------- Header ---------- */
+  header{
+    position:relative;
+    background:
+      linear-gradient(180deg, rgba(21,36,48,.94), rgba(21,36,48,.98)),
+      repeating-linear-gradient(0deg, transparent 0 39px, rgba(76,134,160,.16) 39px 40px),
+      repeating-linear-gradient(90deg, transparent 0 39px, rgba(76,134,160,.16) 39px 40px);
+    color:#EDE9DC;
+    padding:26px 32px 18px;
+    overflow:hidden;
+    border-bottom:3px solid var(--teal);
+  }
+  header::after{
+    content:"";
+    position:absolute; right:26px; top:22px; width:64px; height:64px;
+    border:1px solid rgba(76,134,160,.55);
+    border-radius:50%;
+  }
+  header::before{
+    content:"";
+    position:absolute; right:56px; top:52px; width:1px; height:34px; background:rgba(76,134,160,.55);
+  }
+  .hdr-row{display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:18px;}
+  .hdr-left .eyebrow{
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--line); margin:0 0 6px;
+  }
+  .hdr-left h1{
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:30px; margin:0 0 4px; letter-spacing:-.01em;
+  }
+  .hdr-left .sub{ font-size:13.5px; color:#B9C6CC; margin:0; }
+  .hdr-right{ display:flex; gap:22px; }
+  .hdr-stat{ text-align:right; }
+  .hdr-stat .v{ font-family:'IBM Plex Mono',monospace; font-size:20px; font-weight:600; color:#EDE9DC; }
+  .hdr-stat .l{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--line); margin-top:2px;}
+
+  /* ---------- Filter bar ---------- */
+  .filterbar{
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+    background:var(--navy-2); padding:12px 32px; border-bottom:1px solid var(--line-dim);
+  }
+  .filterbar .fgroup{ display:flex; flex-direction:column; gap:3px; }
+  .filterbar label{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--line); }
+  .filterbar select{
+    background:#12222D; color:#EDE9DC; border:1px solid var(--line-dim); border-radius:var(--radius);
+    padding:6px 10px; font-family:'IBM Plex Sans',sans-serif; font-size:12.5px; min-width:150px;
+  }
+  .filterbar select:focus{ outline:2px solid var(--teal); outline-offset:1px; }
+  .reset-btn{
+    margin-left:auto; background:transparent; border:1px solid var(--line-dim); color:#B9C6CC;
+    font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    padding:8px 14px; border-radius:var(--radius); cursor:pointer; align-self:flex-end;
+  }
+  .reset-btn:hover{ border-color:var(--teal); color:#fff; }
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    display:flex; gap:2px; background:var(--navy); padding:0 32px; border-bottom:1px solid var(--line-dim);
+    overflow-x:auto;
+  }
+  nav.tabs button{
+    background:transparent; border:none; color:#8FA3AB; font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; padding:13px 18px; cursor:pointer;
+    border-bottom:2.5px solid transparent; white-space:nowrap;
+  }
+  nav.tabs button.active{ color:#fff; border-bottom-color:var(--teal); }
+  nav.tabs button:hover{ color:#fff; }
+
+  main{ padding:26px 32px 60px; max-width:1440px; margin:0 auto; }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-row{ display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:22px; }
+  @media(max-width:1100px){ .kpi-row{grid-template-columns:repeat(3,1fr);} }
+  @media(max-width:640px){ .kpi-row{grid-template-columns:repeat(2,1fr);} }
+  .kpi{
+    background:var(--paper-2); border:1px solid #D8D2BF; border-left:3px solid var(--teal);
+    border-radius:var(--radius); padding:14px 14px 12px;
+  }
+  .kpi .l{ font-family:'IBM Plex Mono',monospace; font-size:9.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-dim); }
+  .kpi .v{ font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:600; margin-top:5px; color:var(--ink); }
+  .kpi .v small{ font-size:12px; font-weight:400; color:var(--ink-dim); }
+
+  /* ---------- Panels / chart grid ---------- */
+  .grid{ display:grid; gap:16px; }
+  .grid.two{ grid-template-columns:1.3fr 1fr; }
+  .grid.two-even{ grid-template-columns:1fr 1fr; }
+  .grid.three{ grid-template-columns:1fr 1fr 1fr; }
+  @media(max-width:980px){ .grid.two, .grid.two-even, .grid.three{ grid-template-columns:1fr; } }
+
+  .panel{
+    background:var(--paper-2); border:1px solid #D8D2BF; border-radius:var(--radius);
+    padding:16px 18px 10px;
+  }
+  .panel h3{
+    font-family:'Space Grotesk',sans-serif; font-size:14px; margin:0 0 3px; font-weight:600;
+  }
+  .panel .note{ font-size:11px; color:var(--ink-dim); margin:0 0 10px; }
+  .panel canvas{ max-width:100%; }
+  .chart-wrap{ position:relative; }
+
+  /* ---------- Table ---------- */
+  table.data-table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.data-table th{
+    text-align:left; font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:.05em;
+    text-transform:uppercase; color:var(--ink-dim); border-bottom:1.5px solid var(--ink); padding:6px 8px;
+    cursor:pointer; user-select:none;
+  }
+  table.data-table th:hover{ color:var(--teal-dim); }
+  table.data-table td{ padding:6px 8px; border-bottom:1px solid #DDD7C8; font-family:'IBM Plex Mono',monospace; }
+  table.data-table td.desc{ font-family:'IBM Plex Sans',sans-serif; }
+  table.data-table tr:hover td{ background:#F0ECDF; }
+
+  /* ---------- Heatmap ---------- */
+  .heatmap{ display:grid; grid-template-columns:70px repeat(10, 1fr); gap:2px; font-family:'IBM Plex Mono',monospace; font-size:10px;}
+  .heatmap .hcell{ padding:6px 2px; text-align:center; border-radius:2px; color:#fff; }
+  .heatmap .rowlabel{ display:flex; align-items:center; font-size:10.5px; color:var(--ink-dim); }
+  .heatmap .collabel{ font-size:9px; text-align:center; color:var(--ink-dim); writing-mode:vertical-rl; transform:rotate(180deg); padding-bottom:4px;}
+
+  footer{ padding:20px 32px 40px; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:10.5px; color:var(--ink-dim); }
+
+  .tabpage{ display:none; }
+  .tabpage.active{ display:block; }
+  .legend-swatch{ display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-row">
+    <div class="hdr-left">
+      <p class="eyebrow">Plot 507Gj &mdash; Residential Construction</p>
+      <h1>Construction Cost Dashboard</h1>
+      <p class="sub">Ledger period: 05 Oct 2025 &ndash; 30 Jul 2026 &nbsp;&middot;&nbsp; Reconciled to source ledger balance</p>
+    </div>
+    <div class="hdr-right">
+      <div class="hdr-stat"><div class="v" id="hdr-total">&mdash;</div><div class="l">Total Cost</div></div>
+      <div class="hdr-stat"><div class="v" id="hdr-txns">&mdash;</div><div class="l">Transactions</div></div>
+      <div class="hdr-stat"><div class="v" id="hdr-vendors">&mdash;</div><div class="l">Vendors</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="filterbar">
+  <div class="fgroup">
+    <label for="f-month">Month</label>
+    <select id="f-month"><option value="All">All Months</option></select>
+  </div>
+  <div class="fgroup">
+    <label for="f-category">Category</label>
+    <select id="f-category"><option value="All">All Categories</option></select>
+  </div>
+  <div class="fgroup">
+    <label for="f-vendor">Vendor</label>
+    <select id="f-vendor"><option value="All">All Vendors</option></select>
+  </div>
+  <div class="fgroup">
+    <label for="f-mode">Payment Mode</label>
+    <select id="f-mode">
+      <option value="All">All Modes</option>
+      <option value="Cash">Cash</option>
+      <option value="Bank">Bank</option>
+    </select>
+  </div>
+  <button class="reset-btn" id="reset-filters">Reset Filters</button>
+</div>
+
+<nav class="tabs">
+  <button data-tab="overview" class="active">Executive Overview</button>
+  <button data-tab="cost">Cost Analysis</button>
+  <button data-tab="vendor">Vendor Analysis</button>
+  <button data-tab="time">Time Analysis</button>
+  <button data-tab="category">Category Analysis</button>
+</nav>
+
+<main>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="l">Total Project Cost</div><div class="v" id="kpi-total">&mdash;</div></div>
+    <div class="kpi"><div class="l">Transactions</div><div class="v" id="kpi-count">&mdash;</div></div>
+    <div class="kpi"><div class="l">Avg Transaction</div><div class="v" id="kpi-avg">&mdash;</div></div>
+    <div class="kpi"><div class="l">Largest Expense</div><div class="v" id="kpi-max">&mdash;</div></div>
+    <div class="kpi"><div class="l">Vendors</div><div class="v" id="kpi-vendors">&mdash;</div></div>
+    <div class="kpi"><div class="l">Cash Share</div><div class="v" id="kpi-cash">&mdash;</div></div>
+  </div>
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="tabpage active" id="tab-overview">
+    <div class="grid two" style="margin-bottom:16px;">
+      <div class="panel">
+        <h3>Cumulative Project Cost</h3>
+        <p class="note">Running total of net spend across the filtered period</p>
+        <div class="chart-wrap"><canvas id="chart-cumulative" height="230"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Cash vs Bank</h3>
+        <p class="note">Share of spend by payment mode</p>
+        <div class="chart-wrap"><canvas id="chart-cashbank" height="230"></canvas></div>
+      </div>
+    </div>
+    <div class="grid two-even">
+      <div class="panel">
+        <h3>Monthly Spend</h3>
+        <p class="note">Total expenditure per calendar month</p>
+        <div class="chart-wrap"><canvas id="chart-monthly-ov" height="220"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Category Mix</h3>
+        <p class="note">Top 7 categories + remainder grouped as Other</p>
+        <div class="chart-wrap"><canvas id="chart-category-donut" height="220"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== COST ===================== -->
+  <section class="tabpage" id="tab-cost">
+    <div class="grid two" style="margin-bottom:16px;">
+      <div class="panel">
+        <h3>Category-wise Expenditure</h3>
+        <p class="note">All categories, ranked by total spend</p>
+        <div class="chart-wrap"><canvas id="chart-category-bar" height="320"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Pareto Analysis</h3>
+        <p class="note">Cumulative % of cost &mdash; dashed line marks the 80% threshold</p>
+        <div class="chart-wrap"><canvas id="chart-pareto" height="320"></canvas></div>
+      </div>
+    </div>
+    <div class="grid two-even">
+      <div class="panel">
+        <h3>Transaction Size Distribution</h3>
+        <p class="note">Count of transactions by amount bucket</p>
+        <div class="chart-wrap"><canvas id="chart-buckets" height="220"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Labour vs Materials vs Trade Work</h3>
+        <p class="note">Broad cost grouping</p>
+        <div class="chart-wrap"><canvas id="chart-broadgroup" height="220"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== VENDOR ===================== -->
+  <section class="tabpage" id="tab-vendor">
+    <div class="grid two" style="margin-bottom:16px;">
+      <div class="panel">
+        <h3>Top 15 Vendors by Payment</h3>
+        <p class="note">Ranked by total amount paid</p>
+        <div class="chart-wrap"><canvas id="chart-vendor-bar" height="320"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Vendor Payment Frequency</h3>
+        <p class="note">Ranked by number of transactions</p>
+        <div class="chart-wrap"><canvas id="chart-vendor-freq" height="320"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Vendor Detail</h3>
+      <p class="note">Click a column header to sort. Filters apply.</p>
+      <div style="max-height:420px; overflow:auto;">
+        <table class="data-table" id="vendor-table">
+          <thead><tr>
+            <th data-key="vendor">Vendor</th>
+            <th data-key="txns">Transactions</th>
+            <th data-key="total">Total Paid</th>
+            <th data-key="avg">Avg Ticket</th>
+            <th data-key="pct">% of Total</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TIME ===================== -->
+  <section class="tabpage" id="tab-time">
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Monthly Spend Trend &amp; 3-Month Forecast</h3>
+      <p class="note">Dashed segment is a linear-trend + moving-average blended forecast (unaffected by filters)</p>
+      <div class="chart-wrap"><canvas id="chart-forecast" height="230"></canvas></div>
+    </div>
+    <div class="grid two-even">
+      <div class="panel">
+        <h3>Spend by Day of Week</h3>
+        <div class="chart-wrap"><canvas id="chart-weekday" height="230"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Weekday &times; Month Intensity</h3>
+        <p class="note">Darker = higher spend concentration</p>
+        <div id="heatmap-container"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CATEGORY ===================== -->
+  <section class="tabpage" id="tab-category">
+    <div class="panel" style="margin-bottom:16px;">
+      <h3>Category Mix by Month</h3>
+      <p class="note">Top 6 categories stacked; remainder grouped as Other</p>
+      <div class="chart-wrap"><canvas id="chart-category-stack" height="280"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Category Detail</h3>
+      <div style="max-height:420px; overflow:auto;">
+        <table class="data-table" id="category-table">
+          <thead><tr>
+            <th data-key="category">Category</th>
+            <th data-key="txns">Transactions</th>
+            <th data-key="total">Total Spend</th>
+            <th data-key="avg">Avg Transaction</th>
+            <th data-key="pct">% of Total</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>PLOT 507Gj CONSTRUCTION COST ANALYTICS &middot; DATA VALIDATED AGAINST SOURCE LEDGER BALANCE &middot; GENERATED FOR PORTFOLIO / ANALYTICS DEMONSTRATION</footer>
+
+<script>
+const RAW_DATA = [{"TxnID": "TXN0001", "Date": "2025-10-05", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Security & Boundary", "Amount": 14000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 14000.0, "IsOutlier": false}, {"TxnID": "TXN0002", "Date": "2025-10-09", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Thursday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Advances/Bank Transfers", "Amount": 62400.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 76400.0, "IsOutlier": true}, {"TxnID": "TXN0003", "Date": "2025-10-11", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Saturday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Advances/Bank Transfers", "Amount": 13700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 90100.0, "IsOutlier": false}, {"TxnID": "TXN0004", "Date": "2025-10-12", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Sangam/Sagan Steel", "Category": "Steel & Ironwork", "Amount": 48410.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 138510.0, "IsOutlier": true}, {"TxnID": "TXN0005", "Date": "2025-10-12", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 7500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 146010.0, "IsOutlier": false}, {"TxnID": "TXN0006", "Date": "2025-10-15", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Advances/Bank Transfers", "Amount": 75350.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 221360.0, "IsOutlier": true}, {"TxnID": "TXN0007", "Date": "2025-10-17", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Friday", "Vendor": "Udhar Party (Petty Cash)", "Category": "Miscellaneous/Petty Cash", "Amount": 90.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 221450.0, "IsOutlier": false}, {"TxnID": "TXN0008", "Date": "2025-10-17", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Friday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Earthwork & Bricks/Sand", "Amount": 26000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 247450.0, "IsOutlier": true}, {"TxnID": "TXN0009", "Date": "2025-10-19", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Equipment/Transport Rental", "Amount": 6600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 254050.0, "IsOutlier": false}, {"TxnID": "TXN0010", "Date": "2025-10-19", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 256350.0, "IsOutlier": false}, {"TxnID": "TXN0011", "Date": "2025-10-20", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 257050.0, "IsOutlier": false}, {"TxnID": "TXN0012", "Date": "2025-10-26", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 259350.0, "IsOutlier": false}, {"TxnID": "TXN0016", "Date": "2025-10-27", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 261650.0, "IsOutlier": false}, {"TxnID": "TXN0015", "Date": "2025-10-27", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 262350.0, "IsOutlier": false}, {"TxnID": "TXN0017", "Date": "2025-10-27", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 39870.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 302220.0, "IsOutlier": true}, {"TxnID": "TXN0013", "Date": "2025-10-27", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 350.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 302570.0, "IsOutlier": false}, {"TxnID": "TXN0014", "Date": "2025-10-27", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 680.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 303250.0, "IsOutlier": false}, {"TxnID": "TXN0018", "Date": "2025-10-28", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 305550.0, "IsOutlier": false}, {"TxnID": "TXN0019", "Date": "2025-10-29", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Sangam/Sagan Steel", "Category": "Steel & Ironwork", "Amount": 18970.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 324520.0, "IsOutlier": false}, {"TxnID": "TXN0020", "Date": "2025-10-29", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 328420.0, "IsOutlier": false}, {"TxnID": "TXN0021", "Date": "2025-10-30", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 332320.0, "IsOutlier": false}, {"TxnID": "TXN0022", "Date": "2025-10-30", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 1000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 333320.0, "IsOutlier": false}, {"TxnID": "TXN0023", "Date": "2025-10-30", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 220.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 333540.0, "IsOutlier": false}, {"TxnID": "TXN0025", "Date": "2025-10-31", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 1500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 335040.0, "IsOutlier": false}, {"TxnID": "TXN0024", "Date": "2025-10-31", "MonthName": "Oct-2025", "Month": 10, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 338940.0, "IsOutlier": false}, {"TxnID": "TXN0026", "Date": "2025-11-01", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 4100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 343040.0, "IsOutlier": false}, {"TxnID": "TXN0027", "Date": "2025-11-01", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 346940.0, "IsOutlier": false}, {"TxnID": "TXN0028", "Date": "2025-11-02", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 350840.0, "IsOutlier": false}, {"TxnID": "TXN0029", "Date": "2025-11-03", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 450.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 351290.0, "IsOutlier": false}, {"TxnID": "TXN0030", "Date": "2025-11-03", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Cement & Structural Work", "Amount": 1520.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 352810.0, "IsOutlier": false}, {"TxnID": "TXN0031", "Date": "2025-11-03", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Painting & Finishing", "Amount": 360.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 353170.0, "IsOutlier": false}, {"TxnID": "TXN0032", "Date": "2025-11-03", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 357170.0, "IsOutlier": false}, {"TxnID": "TXN0034", "Date": "2025-11-04", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 361170.0, "IsOutlier": false}, {"TxnID": "TXN0035", "Date": "2025-11-04", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Local Authority/Police", "Category": "Security & Boundary", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 366170.0, "IsOutlier": false}, {"TxnID": "TXN0033", "Date": "2025-11-04", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 660.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 366830.0, "IsOutlier": false}, {"TxnID": "TXN0036", "Date": "2025-11-05", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Steel & Ironwork", "Amount": 4558.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 371388.0, "IsOutlier": false}, {"TxnID": "TXN0037", "Date": "2025-11-05", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 4560.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 375948.0, "IsOutlier": false}, {"TxnID": "TXN0038", "Date": "2025-11-05", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 3280.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 379228.0, "IsOutlier": false}, {"TxnID": "TXN0039", "Date": "2025-11-06", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Thursday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Security & Boundary", "Amount": 47000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 426228.0, "IsOutlier": true}, {"TxnID": "TXN0040", "Date": "2025-11-06", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 430228.0, "IsOutlier": false}, {"TxnID": "TXN0041", "Date": "2025-11-07", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Hardware & Tools", "Amount": 4448.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 434676.0, "IsOutlier": false}, {"TxnID": "TXN0042", "Date": "2025-11-07", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Advances/Bank Transfers", "Amount": 39010.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 473686.0, "IsOutlier": true}, {"TxnID": "TXN0043", "Date": "2025-11-07", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 3280.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 476966.0, "IsOutlier": false}, {"TxnID": "TXN0044", "Date": "2025-11-07", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 65600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 542566.0, "IsOutlier": true}, {"TxnID": "TXN0045", "Date": "2025-11-08", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 545766.0, "IsOutlier": false}, {"TxnID": "TXN0046", "Date": "2025-11-08", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 10.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 545776.0, "IsOutlier": false}, {"TxnID": "TXN0047", "Date": "2025-11-08", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 410.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 546186.0, "IsOutlier": false}, {"TxnID": "TXN0048", "Date": "2025-11-08", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Saturday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 1000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 547186.0, "IsOutlier": false}, {"TxnID": "TXN0049", "Date": "2025-11-09", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 551086.0, "IsOutlier": false}, {"TxnID": "TXN0052", "Date": "2025-11-10", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 553386.0, "IsOutlier": false}, {"TxnID": "TXN0051", "Date": "2025-11-10", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 3400.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 556786.0, "IsOutlier": false}, {"TxnID": "TXN0050", "Date": "2025-11-10", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 4600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 561386.0, "IsOutlier": false}, {"TxnID": "TXN0053", "Date": "2025-11-11", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 1600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 562986.0, "IsOutlier": false}, {"TxnID": "TXN0054", "Date": "2025-11-11", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 50.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 563036.0, "IsOutlier": false}, {"TxnID": "TXN0055", "Date": "2025-11-11", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 450.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 563486.0, "IsOutlier": false}, {"TxnID": "TXN0056", "Date": "2025-11-11", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 567386.0, "IsOutlier": false}, {"TxnID": "TXN0057", "Date": "2025-11-13", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 567886.0, "IsOutlier": false}, {"TxnID": "TXN0058", "Date": "2025-11-14", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 568386.0, "IsOutlier": false}, {"TxnID": "TXN0059", "Date": "2025-11-16", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 8000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 576386.0, "IsOutlier": false}, {"TxnID": "TXN0060", "Date": "2025-11-21", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 1000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 577386.0, "IsOutlier": false}, {"TxnID": "TXN0061", "Date": "2025-11-27", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 32800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 610186.0, "IsOutlier": true}, {"TxnID": "TXN0062", "Date": "2025-11-27", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Thursday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Advances/Bank Transfers", "Amount": 50000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 660186.0, "IsOutlier": true}, {"TxnID": "TXN0063", "Date": "2025-11-30", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 40.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 660226.0, "IsOutlier": false}, {"TxnID": "TXN0064", "Date": "2025-11-30", "MonthName": "Nov-2025", "Month": 11, "Year": 2025, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 1600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 661826.0, "IsOutlier": false}, {"TxnID": "TXN0065", "Date": "2025-12-01", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 103.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 661929.0, "IsOutlier": false}, {"TxnID": "TXN0066", "Date": "2025-12-01", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 850.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 662779.0, "IsOutlier": false}, {"TxnID": "TXN0067", "Date": "2025-12-02", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 665079.0, "IsOutlier": false}, {"TxnID": "TXN0068", "Date": "2025-12-03", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 1400.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 666479.0, "IsOutlier": false}, {"TxnID": "TXN0069", "Date": "2025-12-04", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 850.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 667329.0, "IsOutlier": false}, {"TxnID": "TXN0072", "Date": "2025-12-05", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 12600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 679929.0, "IsOutlier": false}, {"TxnID": "TXN0071", "Date": "2025-12-05", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 160.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 680089.0, "IsOutlier": false}, {"TxnID": "TXN0070", "Date": "2025-12-05", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 2200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 682289.0, "IsOutlier": false}, {"TxnID": "TXN0073", "Date": "2025-12-06", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 682789.0, "IsOutlier": false}, {"TxnID": "TXN0074", "Date": "2025-12-06", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 40.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 682829.0, "IsOutlier": false}, {"TxnID": "TXN0075", "Date": "2025-12-08", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 100.0, "TransactionType": "Credit (Reversal)", "PaymentModeGroup": "Cash", "CumulativeCost": 682729.0, "IsOutlier": false}, {"TxnID": "TXN0076", "Date": "2025-12-08", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 682929.0, "IsOutlier": false}, {"TxnID": "TXN0077", "Date": "2025-12-08", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 20.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 682949.0, "IsOutlier": false}, {"TxnID": "TXN0078", "Date": "2025-12-08", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 4500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 687449.0, "IsOutlier": false}, {"TxnID": "TXN0082", "Date": "2025-12-09", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 37000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 724449.0, "IsOutlier": true}, {"TxnID": "TXN0081", "Date": "2025-12-09", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 360.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 724809.0, "IsOutlier": false}, {"TxnID": "TXN0080", "Date": "2025-12-09", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 70.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 724879.0, "IsOutlier": false}, {"TxnID": "TXN0079", "Date": "2025-12-09", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Tuesday", "Vendor": "Dayal Electricals", "Category": "Other/Uncategorized", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 727879.0, "IsOutlier": false}, {"TxnID": "TXN0083", "Date": "2025-12-10", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Materials (General/Mixed)", "Amount": 65000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 792879.0, "IsOutlier": true}, {"TxnID": "TXN0084", "Date": "2025-12-11", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 794879.0, "IsOutlier": false}, {"TxnID": "TXN0085", "Date": "2025-12-11", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 795579.0, "IsOutlier": false}, {"TxnID": "TXN0086", "Date": "2025-12-12", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 796279.0, "IsOutlier": false}, {"TxnID": "TXN0087", "Date": "2025-12-12", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 796379.0, "IsOutlier": false}, {"TxnID": "TXN0088", "Date": "2025-12-13", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 68800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 865179.0, "IsOutlier": true}, {"TxnID": "TXN0090", "Date": "2025-12-17", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 869179.0, "IsOutlier": false}, {"TxnID": "TXN0089", "Date": "2025-12-17", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Professional Fees", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 889179.0, "IsOutlier": false}, {"TxnID": "TXN0091", "Date": "2025-12-29", "MonthName": "Dec-2025", "Month": 12, "Year": 2025, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 889779.0, "IsOutlier": false}, {"TxnID": "TXN0092", "Date": "2026-01-05", "MonthName": "Jan-2026", "Month": 1, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 899779.0, "IsOutlier": false}, {"TxnID": "TXN0093", "Date": "2026-01-06", "MonthName": "Jan-2026", "Month": 1, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 57600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 957379.0, "IsOutlier": true}, {"TxnID": "TXN0094", "Date": "2026-02-06", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 1368.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 958747.0, "IsOutlier": false}, {"TxnID": "TXN0095", "Date": "2026-02-06", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Equipment/Transport Rental", "Amount": 300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 959047.0, "IsOutlier": false}, {"TxnID": "TXN0096", "Date": "2026-02-07", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 964047.0, "IsOutlier": false}, {"TxnID": "TXN0097", "Date": "2026-02-09", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 1250.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 965297.0, "IsOutlier": false}, {"TxnID": "TXN0098", "Date": "2026-02-10", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 970297.0, "IsOutlier": false}, {"TxnID": "TXN0101", "Date": "2026-02-13", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 972297.0, "IsOutlier": false}, {"TxnID": "TXN0099", "Date": "2026-02-13", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Freight & Site Logistics", "Amount": 24500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 996797.0, "IsOutlier": true}, {"TxnID": "TXN0100", "Date": "2026-02-13", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Freight & Site Logistics", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1011797.0, "IsOutlier": false}, {"TxnID": "TXN0102", "Date": "2026-02-14", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1016797.0, "IsOutlier": false}, {"TxnID": "TXN0103", "Date": "2026-02-14", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 480.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1017277.0, "IsOutlier": false}, {"TxnID": "TXN0104", "Date": "2026-02-14", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 31850.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1049127.0, "IsOutlier": true}, {"TxnID": "TXN0105", "Date": "2026-02-16", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1059127.0, "IsOutlier": false}, {"TxnID": "TXN0106", "Date": "2026-02-20", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 9560.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1068687.0, "IsOutlier": false}, {"TxnID": "TXN0109", "Date": "2026-02-21", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 1090.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1069777.0, "IsOutlier": false}, {"TxnID": "TXN0107", "Date": "2026-02-21", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "AC / HVAC", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1089777.0, "IsOutlier": false}, {"TxnID": "TXN0108", "Date": "2026-02-21", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1094777.0, "IsOutlier": false}, {"TxnID": "TXN0110", "Date": "2026-02-24", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1104777.0, "IsOutlier": false}, {"TxnID": "TXN0111", "Date": "2026-02-28", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 18180.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1122957.0, "IsOutlier": false}, {"TxnID": "TXN0112", "Date": "2026-02-28", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 9000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1131957.0, "IsOutlier": false}, {"TxnID": "TXN0113", "Date": "2026-02-28", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1132657.0, "IsOutlier": false}, {"TxnID": "TXN0114", "Date": "2026-02-28", "MonthName": "Feb-2026", "Month": 2, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Equipment/Transport Rental", "Amount": 50.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1132707.0, "IsOutlier": false}, {"TxnID": "TXN0115", "Date": "2026-03-01", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1133407.0, "IsOutlier": false}, {"TxnID": "TXN0116", "Date": "2026-03-02", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 5670.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1139077.0, "IsOutlier": false}, {"TxnID": "TXN0117", "Date": "2026-03-02", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 70.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1139147.0, "IsOutlier": false}, {"TxnID": "TXN0118", "Date": "2026-03-02", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Rustam Thekedar (Contractor)", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1149147.0, "IsOutlier": false}, {"TxnID": "TXN0119", "Date": "2026-03-02", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 2700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1151847.0, "IsOutlier": false}, {"TxnID": "TXN0120", "Date": "2026-03-03", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 1200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1153047.0, "IsOutlier": false}, {"TxnID": "TXN0121", "Date": "2026-03-05", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "POP & Plaster/Chemicals", "Amount": 2100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1155147.0, "IsOutlier": false}, {"TxnID": "TXN0122", "Date": "2026-03-05", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 3300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1158447.0, "IsOutlier": false}, {"TxnID": "TXN0124", "Date": "2026-03-07", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Saturday", "Vendor": "Rustam Thekedar (Contractor)", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1168447.0, "IsOutlier": false}, {"TxnID": "TXN0123", "Date": "2026-03-07", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Saturday", "Vendor": "Garg Hardware", "Category": "Plumbing", "Amount": 5315.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1173762.0, "IsOutlier": false}, {"TxnID": "TXN0125", "Date": "2026-03-12", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Thursday", "Vendor": "Rustam Thekedar (Contractor)", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1183762.0, "IsOutlier": false}, {"TxnID": "TXN0126", "Date": "2026-03-16", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1184462.0, "IsOutlier": false}, {"TxnID": "TXN0127", "Date": "2026-03-17", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Earthwork & Bricks/Sand", "Amount": 66200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1250662.0, "IsOutlier": true}, {"TxnID": "TXN0128", "Date": "2026-03-17", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Laxman Bhaiya (Material Dealer)", "Category": "Tiles & Flooring", "Amount": 31800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1282462.0, "IsOutlier": true}, {"TxnID": "TXN0129", "Date": "2026-03-17", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Rustam Thekedar (Contractor)", "Category": "Labour", "Amount": 11000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1293462.0, "IsOutlier": false}, {"TxnID": "TXN0130", "Date": "2026-03-17", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1294162.0, "IsOutlier": false}, {"TxnID": "TXN0131", "Date": "2026-03-18", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1294862.0, "IsOutlier": false}, {"TxnID": "TXN0132", "Date": "2026-03-19", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1295562.0, "IsOutlier": false}, {"TxnID": "TXN0133", "Date": "2026-03-21", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1296262.0, "IsOutlier": false}, {"TxnID": "TXN0134", "Date": "2026-03-22", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1296962.0, "IsOutlier": false}, {"TxnID": "TXN0135", "Date": "2026-03-23", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 7370.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1304332.0, "IsOutlier": false}, {"TxnID": "TXN0136", "Date": "2026-03-23", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1305032.0, "IsOutlier": false}, {"TxnID": "TXN0137", "Date": "2026-03-24", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 3705.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1308737.0, "IsOutlier": false}, {"TxnID": "TXN0138", "Date": "2026-03-24", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1313737.0, "IsOutlier": false}, {"TxnID": "TXN0139", "Date": "2026-03-25", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 575.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1314312.0, "IsOutlier": false}, {"TxnID": "TXN0140", "Date": "2026-03-26", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 1000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1315312.0, "IsOutlier": false}, {"TxnID": "TXN0141", "Date": "2026-03-27", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Friday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1320312.0, "IsOutlier": false}, {"TxnID": "TXN0143", "Date": "2026-03-29", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1320812.0, "IsOutlier": false}, {"TxnID": "TXN0142", "Date": "2026-03-29", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 9000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1329812.0, "IsOutlier": false}, {"TxnID": "TXN0144", "Date": "2026-03-30", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Monday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1334812.0, "IsOutlier": false}, {"TxnID": "TXN0145", "Date": "2026-03-31", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Carpentry & Woodwork", "Amount": 4600.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1339412.0, "IsOutlier": false}, {"TxnID": "TXN0146", "Date": "2026-03-31", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 50000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1389412.0, "IsOutlier": true}, {"TxnID": "TXN0147", "Date": "2026-03-31", "MonthName": "Mar-2026", "Month": 3, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Carpentry & Woodwork", "Amount": 26000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1415412.0, "IsOutlier": true}, {"TxnID": "TXN0148", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 3300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1418712.0, "IsOutlier": false}, {"TxnID": "TXN0149", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 53800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1472512.0, "IsOutlier": true}, {"TxnID": "TXN0150", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 4890.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1477402.0, "IsOutlier": false}, {"TxnID": "TXN0151", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 180.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1477582.0, "IsOutlier": false}, {"TxnID": "TXN0152", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 6000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1483582.0, "IsOutlier": false}, {"TxnID": "TXN0153", "Date": "2026-04-02", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Rambali Mistri", "Category": "Earthwork & Bricks/Sand", "Amount": 4490.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1488072.0, "IsOutlier": false}, {"TxnID": "TXN0154", "Date": "2026-04-04", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 2780.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1490852.0, "IsOutlier": false}, {"TxnID": "TXN0155", "Date": "2026-04-04", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Saturday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1492852.0, "IsOutlier": false}, {"TxnID": "TXN0156", "Date": "2026-04-04", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1497852.0, "IsOutlier": false}, {"TxnID": "TXN0157", "Date": "2026-04-05", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 2500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1500352.0, "IsOutlier": false}, {"TxnID": "TXN0158", "Date": "2026-04-06", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "POP & Plaster/Chemicals", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1510352.0, "IsOutlier": false}, {"TxnID": "TXN0159", "Date": "2026-04-09", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Umesh (Plumber)", "Category": "Plumbing", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1512352.0, "IsOutlier": false}, {"TxnID": "TXN0160", "Date": "2026-04-10", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Friday", "Vendor": "Umesh (Plumber)", "Category": "Plumbing", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1514352.0, "IsOutlier": false}, {"TxnID": "TXN0161", "Date": "2026-04-11", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Saturday", "Vendor": "Rambali Mistri", "Category": "Other/Uncategorized", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1519352.0, "IsOutlier": false}, {"TxnID": "TXN0162", "Date": "2026-04-12", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 130.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1519482.0, "IsOutlier": false}, {"TxnID": "TXN0163", "Date": "2026-04-13", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Monday", "Vendor": "Umesh (Plumber)", "Category": "Plumbing", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1523482.0, "IsOutlier": false}, {"TxnID": "TXN0164", "Date": "2026-04-13", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 125.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1523607.0, "IsOutlier": false}, {"TxnID": "TXN0165", "Date": "2026-04-14", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 1540.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1525147.0, "IsOutlier": false}, {"TxnID": "TXN0166", "Date": "2026-04-15", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "POP & Plaster/Chemicals", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1530147.0, "IsOutlier": false}, {"TxnID": "TXN0167", "Date": "2026-04-17", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "POP & Plaster/Chemicals", "Amount": 40000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1570147.0, "IsOutlier": true}, {"TxnID": "TXN0168", "Date": "2026-04-17", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1573147.0, "IsOutlier": false}, {"TxnID": "TXN0169", "Date": "2026-04-17", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Friday", "Vendor": "Rambali Mistri", "Category": "Earthwork & Bricks/Sand", "Amount": 21050.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1594197.0, "IsOutlier": false}, {"TxnID": "TXN0170", "Date": "2026-04-19", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Bala Ji Building Materials", "Category": "Materials (General/Mixed)", "Amount": 29900.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1624097.0, "IsOutlier": true}, {"TxnID": "TXN0171", "Date": "2026-04-19", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 11000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1635097.0, "IsOutlier": false}, {"TxnID": "TXN0172", "Date": "2026-04-22", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 1500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1636597.0, "IsOutlier": false}, {"TxnID": "TXN0173", "Date": "2026-04-25", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 11700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1648297.0, "IsOutlier": false}, {"TxnID": "TXN0177", "Date": "2026-04-26", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1653297.0, "IsOutlier": false}, {"TxnID": "TXN0176", "Date": "2026-04-26", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Garg Hardware", "Category": "Hardware & Tools", "Amount": 3629.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1656926.0, "IsOutlier": false}, {"TxnID": "TXN0178", "Date": "2026-04-26", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Santram (Tile Contractor)", "Category": "Tiles & Flooring", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1658926.0, "IsOutlier": false}, {"TxnID": "TXN0174", "Date": "2026-04-26", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Earthwork & Bricks/Sand", "Amount": 68800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1727726.0, "IsOutlier": true}, {"TxnID": "TXN0175", "Date": "2026-04-26", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Sunday", "Vendor": "Mittal Hardware", "Category": "Hardware & Tools", "Amount": 25645.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1753371.0, "IsOutlier": true}, {"TxnID": "TXN0179", "Date": "2026-04-28", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 29700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1783071.0, "IsOutlier": true}, {"TxnID": "TXN0180", "Date": "2026-04-30", "MonthName": "Apr-2026", "Month": 4, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1788071.0, "IsOutlier": false}, {"TxnID": "TXN0181", "Date": "2026-05-02", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 13255.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1801326.0, "IsOutlier": false}, {"TxnID": "TXN0182", "Date": "2026-05-02", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Santram (Tile Contractor)", "Category": "Labour", "Amount": 8000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1809326.0, "IsOutlier": false}, {"TxnID": "TXN0184", "Date": "2026-05-03", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Materials (General/Mixed)", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1829326.0, "IsOutlier": false}, {"TxnID": "TXN0185", "Date": "2026-05-03", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 2820.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1832146.0, "IsOutlier": false}, {"TxnID": "TXN0183", "Date": "2026-05-03", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Materials (General/Mixed)", "Amount": 5700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1837846.0, "IsOutlier": false}, {"TxnID": "TXN0186", "Date": "2026-05-05", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 19000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1856846.0, "IsOutlier": false}, {"TxnID": "TXN0187", "Date": "2026-05-06", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1866846.0, "IsOutlier": false}, {"TxnID": "TXN0188", "Date": "2026-05-07", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Gupta Materials", "Category": "Materials (General/Mixed)", "Amount": 6650.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1873496.0, "IsOutlier": false}, {"TxnID": "TXN0189", "Date": "2026-05-09", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 21300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1894796.0, "IsOutlier": false}, {"TxnID": "TXN0190", "Date": "2026-05-09", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Santram (Tile Contractor)", "Category": "Tiles & Flooring", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1904796.0, "IsOutlier": false}, {"TxnID": "TXN0192", "Date": "2026-05-10", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1907796.0, "IsOutlier": false}, {"TxnID": "TXN0191", "Date": "2026-05-10", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 140.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1907936.0, "IsOutlier": false}, {"TxnID": "TXN0193", "Date": "2026-05-11", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Miscellaneous/Petty Cash", "Amount": 57.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1907993.0, "IsOutlier": false}, {"TxnID": "TXN0194", "Date": "2026-05-13", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Shersingh (MCD)", "Category": "Tiles & Flooring", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1912993.0, "IsOutlier": false}, {"TxnID": "TXN0195", "Date": "2026-05-14", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Tiles & Flooring", "Amount": 32000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1944993.0, "IsOutlier": true}, {"TxnID": "TXN0196", "Date": "2026-05-14", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Tiles & Flooring", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1948993.0, "IsOutlier": false}, {"TxnID": "TXN0197", "Date": "2026-05-14", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1950993.0, "IsOutlier": false}, {"TxnID": "TXN0198", "Date": "2026-05-16", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 130.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1951123.0, "IsOutlier": false}, {"TxnID": "TXN0199", "Date": "2026-05-16", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 30.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1951153.0, "IsOutlier": false}, {"TxnID": "TXN0200", "Date": "2026-05-16", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1951253.0, "IsOutlier": false}, {"TxnID": "TXN0201", "Date": "2026-05-16", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Security & Boundary", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1953253.0, "IsOutlier": false}, {"TxnID": "TXN0202", "Date": "2026-05-16", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Steel & Ironwork", "Amount": 1000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1954253.0, "IsOutlier": false}, {"TxnID": "TXN0204", "Date": "2026-05-17", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Hardware & Tools", "Amount": 50.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1954303.0, "IsOutlier": false}, {"TxnID": "TXN0203", "Date": "2026-05-17", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Santram (Tile Contractor)", "Category": "Tiles & Flooring", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1969303.0, "IsOutlier": false}, {"TxnID": "TXN0205", "Date": "2026-05-18", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 4400.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1973703.0, "IsOutlier": false}, {"TxnID": "TXN0206", "Date": "2026-05-18", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 150.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1973853.0, "IsOutlier": false}, {"TxnID": "TXN0207", "Date": "2026-05-18", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 1993853.0, "IsOutlier": false}, {"TxnID": "TXN0208", "Date": "2026-05-19", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1993953.0, "IsOutlier": false}, {"TxnID": "TXN0209", "Date": "2026-05-19", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 1500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 1995453.0, "IsOutlier": false}, {"TxnID": "TXN0210", "Date": "2026-05-19", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 18500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2013953.0, "IsOutlier": false}, {"TxnID": "TXN0211", "Date": "2026-05-21", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2023953.0, "IsOutlier": false}, {"TxnID": "TXN0212", "Date": "2026-05-25", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Monday", "Vendor": "Santram (Tile Contractor)", "Category": "Labour", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2038953.0, "IsOutlier": false}, {"TxnID": "TXN0214", "Date": "2026-05-26", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Dilkhush (Painter)", "Category": "Other/Uncategorized", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2053953.0, "IsOutlier": false}, {"TxnID": "TXN0213", "Date": "2026-05-26", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Other/Uncategorized", "Amount": 300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2054253.0, "IsOutlier": false}, {"TxnID": "TXN0215", "Date": "2026-05-28", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2054753.0, "IsOutlier": false}, {"TxnID": "TXN0216", "Date": "2026-05-29", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Friday", "Vendor": "Prem", "Category": "Other/Uncategorized", "Amount": 1140.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2055893.0, "IsOutlier": false}, {"TxnID": "TXN0217", "Date": "2026-05-29", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Friday", "Vendor": "Bala Ji Building Materials", "Category": "Other/Uncategorized", "Amount": 32000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2087893.0, "IsOutlier": true}, {"TxnID": "TXN0218", "Date": "2026-05-30", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 17000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2104893.0, "IsOutlier": false}, {"TxnID": "TXN0219", "Date": "2026-05-30", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "POP & Plaster/Chemicals", "Amount": 3010.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2107903.0, "IsOutlier": false}, {"TxnID": "TXN0220", "Date": "2026-05-30", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 4800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2112703.0, "IsOutlier": false}, {"TxnID": "TXN0221", "Date": "2026-05-31", "MonthName": "May-2026", "Month": 5, "Year": 2026, "Weekday": "Sunday", "Vendor": "Santram (Tile Contractor)", "Category": "Labour", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2132703.0, "IsOutlier": false}, {"TxnID": "TXN0222", "Date": "2026-06-03", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Mittal Hardware", "Category": "Hardware & Tools", "Amount": 2280.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2134983.0, "IsOutlier": false}, {"TxnID": "TXN0223", "Date": "2026-06-03", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Bala Ji Building Materials", "Category": "Painting & Finishing", "Amount": 1065.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2136048.0, "IsOutlier": false}, {"TxnID": "TXN0224", "Date": "2026-06-03", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Mittal Hardware", "Category": "Plumbing", "Amount": 200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2136248.0, "IsOutlier": false}, {"TxnID": "TXN0225", "Date": "2026-06-03", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Manish Gupta (Plumber)", "Category": "Plumbing", "Amount": 4400.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2140648.0, "IsOutlier": false}, {"TxnID": "TXN0226", "Date": "2026-06-05", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2155648.0, "IsOutlier": false}, {"TxnID": "TXN0227", "Date": "2026-06-05", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 3200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2158848.0, "IsOutlier": false}, {"TxnID": "TXN0228", "Date": "2026-06-05", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 320.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2159168.0, "IsOutlier": false}, {"TxnID": "TXN0232", "Date": "2026-06-06", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Saturday", "Vendor": "Rambali Mistri", "Category": "Labour", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2161168.0, "IsOutlier": false}, {"TxnID": "TXN0231", "Date": "2026-06-06", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Saturday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Bank", "CumulativeCost": 2176168.0, "IsOutlier": false}, {"TxnID": "TXN0230", "Date": "2026-06-06", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Saturday", "Vendor": "Saurabh Paint", "Category": "Painting & Finishing", "Amount": 25000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2201168.0, "IsOutlier": true}, {"TxnID": "TXN0229", "Date": "2026-06-06", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Saturday", "Vendor": "Udhar Party (Petty Cash)", "Category": "Miscellaneous/Petty Cash", "Amount": 201.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2201369.0, "IsOutlier": false}, {"TxnID": "TXN0233", "Date": "2026-06-07", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 6700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2208069.0, "IsOutlier": false}, {"TxnID": "TXN0234", "Date": "2026-06-07", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Plumbing", "Amount": 3820.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2211889.0, "IsOutlier": false}, {"TxnID": "TXN0235", "Date": "2026-06-07", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2216889.0, "IsOutlier": false}, {"TxnID": "TXN0236", "Date": "2026-06-07", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 7000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2223889.0, "IsOutlier": false}, {"TxnID": "TXN0237", "Date": "2026-06-08", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Udhar Party (Petty Cash)", "Category": "Miscellaneous/Petty Cash", "Amount": 140.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2224029.0, "IsOutlier": false}, {"TxnID": "TXN0238", "Date": "2026-06-09", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Dayal Electricals", "Category": "Electrical", "Amount": 6000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2230029.0, "IsOutlier": false}, {"TxnID": "TXN0239", "Date": "2026-06-10", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Rambali Mistri", "Category": "Earthwork & Bricks/Sand", "Amount": 3640.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2233669.0, "IsOutlier": false}, {"TxnID": "TXN0240", "Date": "2026-06-11", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2233769.0, "IsOutlier": false}, {"TxnID": "TXN0241", "Date": "2026-06-11", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Tarun (Architect)", "Category": "Professional Fees", "Amount": 15000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2248769.0, "IsOutlier": false}, {"TxnID": "TXN0242", "Date": "2026-06-11", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 15500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2264269.0, "IsOutlier": false}, {"TxnID": "TXN0243", "Date": "2026-06-11", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Tiles & Flooring", "Amount": 20000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2284269.0, "IsOutlier": false}, {"TxnID": "TXN0244", "Date": "2026-06-12", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 7000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2291269.0, "IsOutlier": false}, {"TxnID": "TXN0245", "Date": "2026-06-12", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Kavya Plywood", "Category": "Carpentry & Woodwork", "Amount": 28700.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2319969.0, "IsOutlier": true}, {"TxnID": "TXN0246", "Date": "2026-06-12", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Friday", "Vendor": "Dharmendra Khati (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 7500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2327469.0, "IsOutlier": false}, {"TxnID": "TXN0248", "Date": "2026-06-14", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Dayal Electricals", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2332469.0, "IsOutlier": false}, {"TxnID": "TXN0247", "Date": "2026-06-14", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Mohan Bijli (Electrician)", "Category": "Electrical", "Amount": 53515.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2385984.0, "IsOutlier": true}, {"TxnID": "TXN0253", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Satish Electrical", "Category": "Electrical", "Amount": 59000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2444984.0, "IsOutlier": true}, {"TxnID": "TXN0254", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Santram (Tile Contractor)", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2449984.0, "IsOutlier": false}, {"TxnID": "TXN0252", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Dharmendra Khati (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 1500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2451484.0, "IsOutlier": false}, {"TxnID": "TXN0249", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2456484.0, "IsOutlier": false}, {"TxnID": "TXN0250", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2458484.0, "IsOutlier": false}, {"TxnID": "TXN0251", "Date": "2026-06-15", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Kavya Plywood", "Category": "Carpentry & Woodwork", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2463484.0, "IsOutlier": false}, {"TxnID": "TXN0255", "Date": "2026-06-21", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Dharmendra Khati (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 8000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2471484.0, "IsOutlier": false}, {"TxnID": "TXN0256", "Date": "2026-06-22", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Monday", "Vendor": "Dharmendra Khati (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 4300.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2475784.0, "IsOutlier": false}, {"TxnID": "TXN0257", "Date": "2026-06-23", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Imran (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2478784.0, "IsOutlier": false}, {"TxnID": "TXN0258", "Date": "2026-06-24", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Udhar Party (Petty Cash)", "Category": "Miscellaneous/Petty Cash", "Amount": 60.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2478844.0, "IsOutlier": false}, {"TxnID": "TXN0259", "Date": "2026-06-24", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 5225.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2484069.0, "IsOutlier": false}, {"TxnID": "TXN0260", "Date": "2026-06-24", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Shahjad (Painter/Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 6000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2490069.0, "IsOutlier": false}, {"TxnID": "TXN0261", "Date": "2026-06-25", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Electrical", "Amount": 250.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2490319.0, "IsOutlier": false}, {"TxnID": "TXN0262", "Date": "2026-06-25", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2495319.0, "IsOutlier": false}, {"TxnID": "TXN0263", "Date": "2026-06-28", "MonthName": "Jun-2026", "Month": 6, "Year": 2026, "Weekday": "Sunday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Labour", "Amount": 3860.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2499179.0, "IsOutlier": false}, {"TxnID": "TXN0264", "Date": "2026-07-02", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Thursday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Painting & Finishing", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2502179.0, "IsOutlier": false}, {"TxnID": "TXN0265", "Date": "2026-07-03", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Friday", "Vendor": "Bala Ji Building Materials", "Category": "Materials (General/Mixed)", "Amount": 1020.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2503199.0, "IsOutlier": false}, {"TxnID": "TXN0266", "Date": "2026-07-03", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Friday", "Vendor": "Dharmendra Khati (Carpenter)", "Category": "Carpentry & Woodwork", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2505199.0, "IsOutlier": false}, {"TxnID": "TXN0267", "Date": "2026-07-05", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Sunday", "Vendor": "Umesh (Plumber)", "Category": "Plumbing", "Amount": 2000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2507199.0, "IsOutlier": false}, {"TxnID": "TXN0268", "Date": "2026-07-06", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Monday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 3500.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2510699.0, "IsOutlier": false}, {"TxnID": "TXN0269", "Date": "2026-07-06", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Monday", "Vendor": "Shahjad (Painter/Carpenter)", "Category": "Painting & Finishing", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2514699.0, "IsOutlier": false}, {"TxnID": "TXN0270", "Date": "2026-07-07", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Carpentry & Woodwork", "Amount": 26200.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2540899.0, "IsOutlier": true}, {"TxnID": "TXN0271", "Date": "2026-07-07", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Carpentry & Woodwork", "Amount": 17000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2557899.0, "IsOutlier": false}, {"TxnID": "TXN0272", "Date": "2026-07-08", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Wednesday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Carpentry & Woodwork", "Amount": 50000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2607899.0, "IsOutlier": true}, {"TxnID": "TXN0273", "Date": "2026-07-09", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Thursday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Carpentry & Woodwork", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2610899.0, "IsOutlier": false}, {"TxnID": "TXN0274", "Date": "2026-07-12", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Sunday", "Vendor": "Bala Ji Building Materials", "Category": "Hardware & Tools", "Amount": 430.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2611329.0, "IsOutlier": false}, {"TxnID": "TXN0275", "Date": "2026-07-14", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Carpentry & Woodwork", "Amount": 800.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2612129.0, "IsOutlier": false}, {"TxnID": "TXN0276", "Date": "2026-07-16", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Thursday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 10000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2622129.0, "IsOutlier": false}, {"TxnID": "TXN0277", "Date": "2026-07-20", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Monday", "Vendor": "Gopal (Vendor/Contractor)", "Category": "Painting & Finishing", "Amount": 4000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2626129.0, "IsOutlier": false}, {"TxnID": "TXN0278", "Date": "2026-07-21", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Painting & Finishing", "Amount": 9100.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2635229.0, "IsOutlier": false}, {"TxnID": "TXN0279", "Date": "2026-07-21", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Tuesday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 3000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2638229.0, "IsOutlier": false}, {"TxnID": "TXN0280", "Date": "2026-07-24", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Friday", "Vendor": "Dilkhush (Painter)", "Category": "Painting & Finishing", "Amount": 5000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2643229.0, "IsOutlier": false}, {"TxnID": "TXN0282", "Date": "2026-07-25", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "AC / HVAC", "Amount": 1830.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2645059.0, "IsOutlier": false}, {"TxnID": "TXN0283", "Date": "2026-07-25", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Saturday", "Vendor": "Unlisted / Site Cash Expense", "Category": "Cement & Structural Work", "Amount": 70.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2645129.0, "IsOutlier": false}, {"TxnID": "TXN0281", "Date": "2026-07-25", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Saturday", "Vendor": "Udhar Party (Petty Cash)", "Category": "Miscellaneous/Petty Cash", "Amount": 110.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2645239.0, "IsOutlier": false}, {"TxnID": "TXN0284", "Date": "2026-07-30", "MonthName": "Jul-2026", "Month": 7, "Year": 2026, "Weekday": "Thursday", "Vendor": "Manish Gupta (Plumber)", "Category": "Other/Uncategorized", "Amount": 41000.0, "TransactionType": "Debit (Expense)", "PaymentModeGroup": "Cash", "CumulativeCost": 2686239.0, "IsOutlier": true}];
+const FORECAST = [{"Month": "Aug-2026", "Blended_Forecast": 293072.0}, {"Month": "Sep-2026", "Blended_Forecast": 294720.0}, {"Month": "Oct-2026", "Blended_Forecast": 296368.0}];
+
+</script>
+<script>
+// ===================== Palette / Chart defaults =====================
+const PALETTE = ['#4C8577','#4C86A0','#C98A2E','#A8562E','#8FA3AB','#6B8E6B','#B08968','#7C6E8E','#5B8FA8','#9A7B4F'];
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#5B564A';
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.font = { size: 10.5 };
+
+function fmtRs(n){
+  if (n === undefined || n === null || isNaN(n)) return '—';
+  const abs = Math.abs(n);
+  if (abs >= 100000) return '₹' + (n/100000).toFixed(2) + 'L';
+  if (abs >= 1000) return '₹' + (n/1000).toFixed(1) + 'K';
+  return '₹' + Math.round(n);
+}
+function fmtRsFull(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+const EXPENSE_ONLY = RAW_DATA.filter(r => r.TransactionType === 'Debit (Expense)');
+const MONTH_ORDER = [...new Set(RAW_DATA.map(r => r.MonthName))]
+  .sort((a,b) => {
+    const da = RAW_DATA.find(r=>r.MonthName===a);
+    const db = RAW_DATA.find(r=>r.MonthName===b);
+    return (da.Year - db.Year) || (da.Month - db.Month);
+  });
+
+// ===================== Populate filter dropdowns =====================
+function populateSelect(id, values){
+  const sel = document.getElementById(id);
+  values.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    sel.appendChild(opt);
+  });
+}
+populateSelect('f-month', MONTH_ORDER);
+populateSelect('f-category', [...new Set(EXPENSE_ONLY.map(r=>r.Category))].sort());
+populateSelect('f-vendor', [...new Set(EXPENSE_ONLY.map(r=>r.Vendor))].sort());
+
+// ===================== Filter state =====================
+let filters = { month:'All', category:'All', vendor:'All', mode:'All' };
+
+function getFiltered(){
+  return EXPENSE_ONLY.filter(r =>
+    (filters.month==='All' || r.MonthName===filters.month) &&
+    (filters.category==='All' || r.Category===filters.category) &&
+    (filters.vendor==='All' || r.Vendor===filters.vendor) &&
+    (filters.mode==='All' || r.PaymentModeGroup===filters.mode)
+  );
+}
+
+['f-month','f-category','f-vendor','f-mode'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', e=>{
+    const key = id.replace('f-','');
+    filters[key] = e.target.value;
+    renderAll();
+  });
+});
+document.getElementById('reset-filters').addEventListener('click', ()=>{
+  filters = { month:'All', category:'All', vendor:'All', mode:'All' };
+  ['f-month','f-category','f-vendor','f-mode'].forEach(id=>document.getElementById(id).value='All');
+  renderAll();
+});
+
+// ===================== Tabs =====================
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tabpage').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    // Charts created while their tab panel was display:none get sized 0x0 by
+    // Chart.js; force a resize now that the panel is visible again.
+    requestAnimationFrame(()=> Object.values(charts).forEach(c => c && c.resize()));
+  });
+});
+
+// ===================== Chart registry (to destroy/recreate on filter change) =====================
+const charts = {};
+function upsertChart(id, config){
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), config);
+}
+
+function groupSum(data, keyFn){
+  const m = new Map();
+  data.forEach(r=>{
+    const k = keyFn(r);
+    m.set(k, (m.get(k)||0) + r.Amount);
+  });
+  return m;
+}
+function groupCount(data, keyFn){
+  const m = new Map();
+  data.forEach(r=>{
+    const k = keyFn(r);
+    m.set(k, (m.get(k)||0) + 1);
+  });
+  return m;
+}
+
+// ===================== Header + KPIs =====================
+function renderKPIs(data){
+  const total = data.reduce((s,r)=>s+r.Amount,0);
+  const count = data.length;
+  const avg = count ? total/count : 0;
+  const max = count ? Math.max(...data.map(r=>r.Amount)) : 0;
+  const vendors = new Set(data.map(r=>r.Vendor)).size;
+  const cashTotal = data.filter(r=>r.PaymentModeGroup==='Cash').reduce((s,r)=>s+r.Amount,0);
+  const cashPct = total ? (cashTotal/total*100).toFixed(1) : 0;
+
+  document.getElementById('kpi-total').textContent = fmtRs(total);
+  document.getElementById('kpi-count').textContent = count;
+  document.getElementById('kpi-avg').textContent = fmtRs(avg);
+  document.getElementById('kpi-max').textContent = fmtRs(max);
+  document.getElementById('kpi-vendors').textContent = vendors;
+  document.getElementById('kpi-cash').textContent = cashPct + '%';
+
+  document.getElementById('hdr-total').textContent = fmtRs(total);
+  document.getElementById('hdr-txns').textContent = count;
+  document.getElementById('hdr-vendors').textContent = vendors;
+}
+
+// ===================== Overview tab =====================
+function renderOverview(data){
+  const sorted = [...data].sort((a,b)=> new Date(a.Date) - new Date(b.Date));
+  let running = 0;
+  const cumLabels = sorted.map(r=>r.Date);
+  const cumValues = sorted.map(r=>{ running += r.Amount; return running; });
+  upsertChart('chart-cumulative', {
+    type:'line',
+    data:{ labels:cumLabels, datasets:[{ data:cumValues, borderColor:'#4C8577', backgroundColor:'rgba(76,133,119,.12)',
+      fill:true, pointRadius:0, borderWidth:2, tension:.15 }] },
+    options:{ responsive:true, plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>fmtRsFull(c.parsed.y)}}},
+      scales:{ x:{ grid:{display:false}, ticks:{ maxTicksLimit:8, font:{size:9.5} } },
+               y:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}} } }
+  });
+
+  const cashTotal = data.filter(r=>r.PaymentModeGroup==='Cash').reduce((s,r)=>s+r.Amount,0);
+  const bankTotal = data.filter(r=>r.PaymentModeGroup==='Bank').reduce((s,r)=>s+r.Amount,0);
+  upsertChart('chart-cashbank', {
+    type:'doughnut',
+    data:{ labels:['Cash','Bank'], datasets:[{ data:[cashTotal,bankTotal], backgroundColor:['#C98A2E','#4C86A0'], borderWidth:0 }]},
+    options:{ plugins:{ tooltip:{callbacks:{label:c=>c.label+': '+fmtRsFull(c.parsed)}} } }
+  });
+
+  const monthMap = groupSum(data, r=>r.MonthName);
+  const months = MONTH_ORDER.filter(m=>monthMap.has(m));
+  upsertChart('chart-monthly-ov', {
+    type:'bar',
+    data:{ labels:months, datasets:[{ data:months.map(m=>monthMap.get(m)), backgroundColor:'#4C86A0', borderRadius:2 }] },
+    options:{ plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtRsFull(c.parsed.y)}}},
+      scales:{ x:{grid:{display:false}}, y:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}} } }
+  });
+
+  const catMap = groupSum(data, r=>r.Category);
+  const catSorted = [...catMap.entries()].sort((a,b)=>b[1]-a[1]);
+  const top = catSorted.slice(0,7);
+  const rest = catSorted.slice(7).reduce((s,[,v])=>s+v,0);
+  const labels = top.map(([k])=>k).concat(rest>0?['Other']:[]);
+  const vals = top.map(([,v])=>v).concat(rest>0?[rest]:[]);
+  upsertChart('chart-category-donut', {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data:vals, backgroundColor:PALETTE, borderWidth:0 }] },
+    options:{ plugins:{ tooltip:{callbacks:{label:c=>c.label+': '+fmtRsFull(c.parsed)}},
+      legend:{position:'right', labels:{boxWidth:9,font:{size:9.5}}} } }
+  });
+}
+
+// ===================== Cost tab =====================
+function renderCost(data){
+  const catMap = groupSum(data, r=>r.Category);
+  const catSorted = [...catMap.entries()].sort((a,b)=>b[1]-a[1]);
+  upsertChart('chart-category-bar', {
+    type:'bar',
+    data:{ labels:catSorted.map(([k])=>k), datasets:[{ data:catSorted.map(([,v])=>v), backgroundColor:'#4C8577', borderRadius:2 }] },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtRsFull(c.parsed.x)}}},
+      scales:{ x:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}}, y:{grid:{display:false}, ticks:{font:{size:10}}} } }
+  });
+
+  const total = catSorted.reduce((s,[,v])=>s+v,0);
+  let cum = 0;
+  const cumPct = catSorted.map(([,v])=>{ cum += v; return total? cum/total*100 : 0; });
+  upsertChart('chart-pareto', {
+    data:{ labels:catSorted.map(([k])=>k),
+      datasets:[
+        { type:'bar', data:catSorted.map(([,v])=>v), backgroundColor:'#4C86A0', order:2, yAxisID:'y' },
+        { type:'line', data:cumPct, borderColor:'#A8562E', borderDash:[4,3], pointRadius:2, borderWidth:2, order:1, yAxisID:'y1' }
+      ]},
+    options:{ plugins:{legend:{display:false}},
+      scales:{
+        x:{ ticks:{ font:{size:9}, maxRotation:60, minRotation:60 }, grid:{display:false} },
+        y:{ ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'} },
+        y1:{ position:'right', min:0, max:100, ticks:{callback:v=>v+'%'}, grid:{display:false} }
+      } }
+  });
+
+  const bucketOrder = ['<1K','1K-5K','5K-20K','20K-50K','50K+'];
+  const bucketFn = a => a<1000?'<1K':a<5000?'1K-5K':a<20000?'5K-20K':a<50000?'20K-50K':'50K+';
+  const bucketMap = groupCount(data, r=>bucketFn(r.Amount));
+  upsertChart('chart-buckets', {
+    type:'bar',
+    data:{ labels:bucketOrder, datasets:[{ data:bucketOrder.map(b=>bucketMap.get(b)||0), backgroundColor:'#C98A2E', borderRadius:2 }] },
+    options:{ plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}}, y:{grid:{color:'#E3DECF'}} } }
+  });
+
+  const broadFn = c => {
+    if (c==='Labour') return 'Labour';
+    if (['Cement & Structural Work','Steel & Ironwork','Earthwork & Bricks/Sand','Tiles & Flooring','Hardware & Tools','Materials (General/Mixed)','POP & Plaster/Chemicals'].includes(c)) return 'Materials';
+    if (['Electrical','Plumbing','Painting & Finishing','Carpentry & Woodwork','AC / HVAC'].includes(c)) return 'Specialized Trade Work';
+    return 'Other/Overheads';
+  };
+  const broadMap = groupSum(data, r=>broadFn(r.Category));
+  const broadOrder = [...broadMap.entries()].sort((a,b)=>b[1]-a[1]);
+  upsertChart('chart-broadgroup', {
+    type:'bar',
+    data:{ labels:broadOrder.map(([k])=>k), datasets:[{ data:broadOrder.map(([,v])=>v),
+      backgroundColor:['#4C8577','#4C86A0','#C98A2E','#8FA3AB'], borderRadius:2 }] },
+    options:{ plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtRsFull(c.parsed.y)}}},
+      scales:{ x:{grid:{display:false}}, y:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}} } }
+  });
+}
+
+// ===================== Vendor tab =====================
+function renderVendor(data){
+  const vMap = groupSum(data, r=>r.Vendor);
+  const vCount = groupCount(data, r=>r.Vendor);
+  const vSorted = [...vMap.entries()].sort((a,b)=>b[1]-a[1]);
+  const top15 = vSorted.slice(0,15);
+  upsertChart('chart-vendor-bar', {
+    type:'bar',
+    data:{ labels:top15.map(([k])=>k), datasets:[{ data:top15.map(([,v])=>v), backgroundColor:'#4C8577', borderRadius:2 }] },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtRsFull(c.parsed.x)}}},
+      scales:{ x:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}}, y:{grid:{display:false}, ticks:{font:{size:9.5}}} } }
+  });
+
+  const freqSorted = [...vCount.entries()].sort((a,b)=>b[1]-a[1]).slice(0,15);
+  upsertChart('chart-vendor-freq', {
+    type:'bar',
+    data:{ labels:freqSorted.map(([k])=>k), datasets:[{ data:freqSorted.map(([,v])=>v), backgroundColor:'#C98A2E', borderRadius:2 }] },
+    options:{ indexAxis:'y', plugins:{legend:{display:false}},
+      scales:{ x:{grid:{color:'#E3DECF'}}, y:{grid:{display:false}, ticks:{font:{size:9.5}}} } }
+  });
+
+  const total = vSorted.reduce((s,[,v])=>s+v,0);
+  const tbody = document.querySelector('#vendor-table tbody');
+  let rows = vSorted.map(([vendor,tot])=>({
+    vendor, txns:vCount.get(vendor), total:tot, avg: tot/vCount.get(vendor), pct: total? tot/total*100 : 0
+  }));
+  renderSortableTable(tbody, rows, 'total', ['vendor','txns','total','avg','pct'], row => [
+    `<td class="desc">${row.vendor}</td>`,
+    `<td>${row.txns}</td>`,
+    `<td>${fmtRsFull(row.total)}</td>`,
+    `<td>${fmtRsFull(row.avg)}</td>`,
+    `<td>${row.pct.toFixed(1)}%</td>`
+  ].join(''));
+  attachSort('#vendor-table', rows, 'total', tbody, row => [
+    `<td class="desc">${row.vendor}</td>`,`<td>${row.txns}</td>`,`<td>${fmtRsFull(row.total)}</td>`,
+    `<td>${fmtRsFull(row.avg)}</td>`,`<td>${row.pct.toFixed(1)}%</td>`
+  ]);
+}
+
+// ===================== Time tab =====================
+function renderTime(data){
+  const monthMap = groupSum(data, r=>r.MonthName);
+  const months = MONTH_ORDER.filter(m=>monthMap.has(m));
+  const actual = months.map(m=>monthMap.get(m));
+  const fLabels = FORECAST.map(f=>f.Month);
+  const allLabels = months.concat(fLabels);
+  const actualSeries = actual.concat(Array(fLabels.length).fill(null));
+  const forecastSeries = Array(Math.max(months.length-1,0)).fill(null)
+    .concat(months.length ? [actual[actual.length-1]] : [])
+    .concat(FORECAST.map(f=>f.Blended_Forecast));
+
+  upsertChart('chart-forecast', {
+    type:'line',
+    data:{ labels:allLabels, datasets:[
+      { label:'Actual', data:actualSeries, borderColor:'#4C86A0', backgroundColor:'rgba(76,134,160,.12)', fill:true, tension:.2, spanGaps:false },
+      { label:'Forecast', data:forecastSeries, borderColor:'#A8562E', borderDash:[5,4], pointRadius:3, tension:.2 }
+    ]},
+    options:{ plugins:{ tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtRsFull(c.parsed.y)}} },
+      scales:{ x:{grid:{display:false}, ticks:{font:{size:9.5}}}, y:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}} } }
+  });
+
+  const dowOrder = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const dowMap = groupSum(data, r=>r.Weekday);
+  upsertChart('chart-weekday', {
+    type:'bar',
+    data:{ labels:dowOrder, datasets:[{ data:dowOrder.map(d=>dowMap.get(d)||0), backgroundColor:'#8FA3AB', borderRadius:2 }] },
+    options:{ plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false}, ticks:{font:{size:9.5}}}, y:{ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}} } }
+  });
+
+  renderHeatmap(data, dowOrder, months);
+}
+
+function renderHeatmap(data, dowOrder, months){
+  const container = document.getElementById('heatmap-container');
+  container.innerHTML = '';
+  const cellMap = new Map();
+  data.forEach(r=>{
+    const k = r.Weekday+'|'+r.MonthName;
+    cellMap.set(k, (cellMap.get(k)||0) + r.Amount);
+  });
+  const max = Math.max(1, ...[...cellMap.values()]);
+  const monthsShown = months.slice(-10);
+
+  const grid = document.createElement('div');
+  grid.className = 'heatmap';
+  grid.style.gridTemplateColumns = `70px repeat(${monthsShown.length}, 1fr)`;
+  grid.appendChild(document.createElement('div'));
+  monthsShown.forEach(m=>{
+    const c = document.createElement('div');
+    c.className = 'collabel'; c.textContent = m;
+    grid.appendChild(c);
+  });
+  dowOrder.forEach(d=>{
+    const rl = document.createElement('div');
+    rl.className = 'rowlabel'; rl.textContent = d.slice(0,3);
+    grid.appendChild(rl);
+    monthsShown.forEach(m=>{
+      const v = cellMap.get(d+'|'+m) || 0;
+      const t = v/max;
+      const cell = document.createElement('div');
+      cell.className = 'hcell';
+      cell.textContent = v ? fmtRs(v) : '';
+      cell.style.background = `rgba(76,133,119,${0.12 + t*0.78})`;
+      cell.title = d+' · '+m+': '+fmtRsFull(v);
+      grid.appendChild(cell);
+    });
+  });
+  container.appendChild(grid);
+}
+
+// ===================== Category tab =====================
+function renderCategory(data){
+  const catMap = groupSum(data, r=>r.Category);
+  const topCats = [...catMap.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>k);
+  const monthMap = groupSum(data, r=>r.MonthName);
+  const months = MONTH_ORDER.filter(m=>monthMap.has(m));
+
+  const datasets = topCats.map((cat,i)=>({
+    label: cat,
+    data: months.map(m => data.filter(r=>r.MonthName===m && r.Category===cat).reduce((s,r)=>s+r.Amount,0)),
+    backgroundColor: PALETTE[i % PALETTE.length],
+    stack:'s'
+  }));
+  datasets.push({
+    label:'Other',
+    data: months.map(m => data.filter(r=>r.MonthName===m && !topCats.includes(r.Category)).reduce((s,r)=>s+r.Amount,0)),
+    backgroundColor:'#D8D2BF', stack:'s'
+  });
+
+  upsertChart('chart-category-stack', {
+    type:'bar',
+    data:{ labels:months, datasets },
+    options:{ plugins:{legend:{position:'bottom'}}, scales:{
+      x:{stacked:true, grid:{display:false}}, y:{stacked:true, ticks:{callback:v=>fmtRs(v)}, grid:{color:'#E3DECF'}}
+    } }
+  });
+
+  const total = [...catMap.values()].reduce((s,v)=>s+v,0);
+  const catCount = groupCount(data, r=>r.Category);
+  let rows = [...catMap.entries()].map(([category,tot])=>({
+    category, txns:catCount.get(category), total:tot, avg: tot/catCount.get(category), pct: total? tot/total*100 : 0
+  })).sort((a,b)=>b.total-a.total);
+  const tbody = document.querySelector('#category-table tbody');
+  attachSort('#category-table', rows, 'total', tbody, row => [
+    `<td class="desc">${row.category}</td>`,`<td>${row.txns}</td>`,`<td>${fmtRsFull(row.total)}</td>`,
+    `<td>${fmtRsFull(row.avg)}</td>`,`<td>${row.pct.toFixed(1)}%</td>`
+  ]);
+}
+
+// ===================== Table helpers =====================
+function renderSortableTable(tbody, rows, sortKey, keys, rowHtml){
+  rows.sort((a,b)=>b[sortKey]-a[sortKey]);
+  tbody.innerHTML = rows.map(r=>'<tr>'+rowHtml(r)+'</tr>').join('');
+}
+function attachSort(tableSel, rows, initialKey, tbody, rowHtmlFn){
+  let key = initialKey, asc = false;
+  function draw(){
+    const sorted = [...rows].sort((a,b)=> asc ? (a[key]>b[key]?1:-1) : (a[key]<b[key]?1:-1));
+    tbody.innerHTML = sorted.map(r=>'<tr>'+rowHtmlFn(r).join('')+'</tr>').join('');
+  }
+  document.querySelectorAll(tableSel+' th').forEach(th=>{
+    th.onclick = ()=>{
+      const k = th.dataset.key;
+      if (k===key) asc = !asc; else { key=k; asc=false; }
+      draw();
+    };
+  });
+  draw();
+}
+
+// ===================== Master render =====================
+function renderAll(){
+  const data = getFiltered();
+  renderKPIs(data);
+  renderOverview(data);
+  renderCost(data);
+  renderVendor(data);
+  renderTime(data);
+  renderCategory(data);
+}
+renderAll();
+
+</script>
+</body>
+</html>
